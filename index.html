@@ -1362,7 +1362,7 @@
       if (g.gold < d.cost) { deny($("t_" + g.build)); return; }
       g.gold -= d.cost; g.towers.push({ type: g.build, c, r, lvl: 1, cd: 0, spent: d.cost, born: g.t });
       sfx("build"); burst(c * C + C / 2, r * C + C / 2 + 8, "#ffffff", 16, 110); addFx({ kind: "ring", x: c * C + C / 2, y: r * C + C / 2 + 6, r: 30, t: 0.35, col: "#ffffff" });
-      if (g.gold < d.cost) g.build = null;
+      g.build = null; // 放下一座就取消选中，回到操作英雄
       return;
     }
     if (!touch && Math.hypot(p.x - g.hero.x, p.y - g.hero.y) < 22) { g.moveMode = true; g.sel = null; sfx("click"); renderPop(); return; }
