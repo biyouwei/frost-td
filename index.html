@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="霜原守卫战" />
+<meta name="theme-color" content="#0b121b" />
 <title>霜原守卫战</title>
 <style>
   :root { --bg: #0d141e; --panel: #17212e; --line: #2b3a4d; --text: #e6eef7; --muted: #8fa3b8; --accent: #5cc8ff; --gold: #ffd166; --bad: #ff6b6b; --ok: #6ee7a0; }
@@ -130,6 +135,9 @@
   [data-tip]:hover::after, [data-tip].tip::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: max-content; max-width: 230px; padding: 6px 9px; border-radius: 8px; background: #0b121b; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 400; line-height: 1.5; letter-spacing: 0; text-align: left; white-space: normal; z-index: 30; pointer-events: none; animation: fade 0.15s both; }
   .hud [data-tip]:hover::after, .hud [data-tip].tip::after { bottom: auto; top: calc(100% + 10px); }
   @media (hover: none) { [data-tip]:hover:not(.tip)::after { display: none; } .keys { display: none; } }
+  .fstip { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 50; max-width: min(340px, 86vw); padding: 14px 16px; border-radius: 14px; background: #0b121b; border: 1px solid var(--accent); font-size: 14px; line-height: 1.7; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7); }
+  .fstip.on { display: block; }
+  .fstip button { margin-top: 10px; height: 34px; padding: 0 22px; border-radius: 17px; border: 1px solid var(--line); background: #223044; font-size: 14px; }
   .rotate { display: none; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 20px; background: #0b121b; border: 1px solid var(--accent); font-size: 13px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6); }
   .rotate button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: #223044; padding: 0; font-size: 12px; }
   @media (orientation: portrait) and (max-width: 600px) { .rotate:not(.off) { display: flex; } }
@@ -155,7 +163,8 @@
     body { overflow: hidden; min-height: 0; }
     main { max-width: none; height: 100vh; height: 100dvh; padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left)); display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
     .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: center; width: 92px; box-sizing: border-box; }
-    .hud > .stat, .hud > .preview, .hud > #next { grid-column: 1 / -1; }
+    .hud > .stat, .hud > .preview, .hud > #next, .hud > #fs { grid-column: 1 / -1; }
+    .hud > #fs { order: 9; height: 30px; }
     .hud .spacer { display: none; }
     .stat { height: 30px; padding: 0 8px; font-size: 14px; gap: 4px; } .stat svg { width: 16px; height: 16px; }
     .wbar { display: none; }
@@ -198,6 +207,7 @@
     <button id="speed" class="ic" data-tip="速度">1×</button>
     <button id="pause" class="ic" data-tip="暂停（P）">❚❚</button>
     <button id="mute" class="ic" data-tip="声音（M）">🔊</button>
+    <button id="fs" class="ic" data-tip="全屏（F）">⛶</button>
     <button id="home" class="ic" data-tip="菜单 / 返回（Esc）">☰</button>
   </div>
 
@@ -231,8 +241,9 @@
     <div class="sep"></div>
     <div class="group" id="skills"><button id="autoAll" class="autoall" data-tip="自动施法总开关（A）"><i></i>自动</button><button id="move" class="mv" data-tip="移动英雄（或右键地图）">✥</button></div>
   </div>
+  <div class="fstip" id="fsTip"><div id="fsTipText"></div><button id="fsTipX">知道了</button></div>
   <div class="rotate" id="rotate">横屏玩更合适<button id="rotateX">✕</button></div>
-  <div class="keys">1–4 建塔　Q W E 技能　A 自动施法　空格 下一波　右键 移动　Esc 菜单</div>
+  <div class="keys">1–4 建塔　Q W E 技能　A 自动施法　空格 下一波　右键 移动　F 全屏　Esc 菜单</div>
 </main>
 <script>
 (() => {
@@ -1384,6 +1395,28 @@
   $("speed").onclick = () => { g.speed = g.speed === 1 ? 2 : g.speed === 2 ? 3 : 1; $("speed").textContent = g.speed + "×"; kick($("speed"), "pop-a"); sfx("click"); };
   $("pause").onclick = togglePause;
   $("mute").onclick = toggleMute;
+  // 全屏：支持的浏览器直接全屏；iPhone 的浏览器不支持，提示添加到主屏幕
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+  function toggleFs() {
+    const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fsEl()) { try { exit.call(document); } catch (e) {} return; }
+    if (!req) {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      $("fsTipText").textContent = ios ? "iPhone 的浏览器不支持网页全屏。点浏览器的“分享”按钮，选“添加到主屏幕”，再从主屏幕的图标打开，就是全屏。" : "这个浏览器不支持全屏。";
+      $("fsTip").classList.add("on"); sfx("deny"); return;
+    }
+    try {
+      const pr = req.call(d);
+      const lock = () => { try { const l = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if (l && l.catch) l.catch(() => {}); } catch (e) {} };
+      if (pr && pr.then) pr.then(lock).catch(() => {}); else lock();
+    } catch (e) {}
+  }
+  const fsSync = () => { $("fs").classList.toggle("on", !!fsEl()); $("fs").textContent = fsEl() ? "🗗" : "⛶"; setTimeout(fitMobile, 60); setTimeout(fitMobile, 400); };
+  document.addEventListener("fullscreenchange", fsSync); document.addEventListener("webkitfullscreenchange", fsSync);
+  $("fs").onclick = toggleFs; $("fsTipX").onclick = () => $("fsTip").classList.remove("on");
+  if (standalone) $("fs").style.display = "none";
+  document.addEventListener("keydown", (ev) => { if ((ev.key === "f" || ev.key === "F") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) toggleFs(); });
   $("mute").textContent = muted ? "🔇" : "🔊";
   $("move").onclick = () => { if (!g.hero || g.over) return; g.moveMode = !g.moveMode; g.build = null; g.aim = -1; g.sel = null; sfx("click"); renderPop(); };
   $("again").onclick = () => { sfx("click"); restart(); };
@@ -1504,7 +1537,7 @@
     requestAnimationFrame(frame);
   }
   newGame();
-  window.__td = { get g() { return g; }, update, startWave, TOWERS, SK, SFX, get audio() { return { state: AC && AC.state, muted, sessionSet, silentEl: silentEl === false ? "not-ios" : !!silentEl }; }, fitMobile, canBuild, castSkill, draw, syncUi, audioInit, autoCast, pickRelic, restart, openMenu, closeMenu, newGame, DIFFS };
+  window.__td = { get g() { return g; }, update, startWave, TOWERS, SK, SFX, get audio() { return { state: AC && AC.state, muted, sessionSet, silentEl: silentEl === false ? "not-ios" : !!silentEl }; }, toggleFs, fitMobile, canBuild, castSkill, draw, syncUi, audioInit, autoCast, pickRelic, restart, openMenu, closeMenu, newGame, DIFFS };
   requestAnimationFrame(frame);
 })();
 </script>
