@@ -162,15 +162,16 @@
   @media (orientation: landscape) and (max-height: 540px) {
     body { overflow: hidden; min-height: 0; }
     main { max-width: none; height: 100vh; height: 100dvh; padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left)); display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
-    .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: center; width: 92px; box-sizing: border-box; }
-    .hud > .stat, .hud > .preview, .hud > #next, .hud > #fs { grid-column: 1 / -1; }
-    .hud > #fs { order: 9; height: 30px; }
+    .hud { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; align-content: center; width: 104px; box-sizing: border-box; }
+    .hud > * { grid-column: span 3; } .hud > #mute, .hud > #fs, .hud > #home { grid-column: span 2; }
+    .hud > .stat, .hud > .preview, .hud > #next { grid-column: 1 / -1; }
+    .hud > #fs { color: var(--accent); border-color: var(--accent); }
     .hud .spacer { display: none; }
     .stat { height: 30px; padding: 0 8px; font-size: 14px; gap: 4px; } .stat svg { width: 16px; height: 16px; }
     .wbar { display: none; }
     .herobox { padding: 0 8px 0 2px; } .herobox canvas { width: 26px; height: 26px; } .xpbar { width: 24px; }
     .preview { height: auto; min-height: 26px; flex-wrap: wrap; justify-content: center; padding: 0; } .preview canvas { width: 24px; height: 24px; }
-    .hud .ic { width: 100%; height: 34px; border-radius: 17px; }
+    .hud .ic { width: 100%; height: 34px; border-radius: 17px; padding: 0; display: flex; align-items: center; justify-content: center; }
     .wrap { margin: 0; justify-self: center; aspect-ratio: 960 / 520; height: min(calc(100vh - 8px), calc((100vw - 280px) * 0.5417)); height: min(calc(100dvh - 8px), calc((100vw - 280px) * 0.5417)); }
     canvas#cv { height: 100%; }
     .dock { width: 150px; box-sizing: border-box; margin: 0; padding: 6px; flex-direction: column; flex-wrap: nowrap; gap: 6px; border-radius: 12px; }
@@ -207,7 +208,7 @@
     <button id="speed" class="ic" data-tip="速度">1×</button>
     <button id="pause" class="ic" data-tip="暂停（P）">❚❚</button>
     <button id="mute" class="ic" data-tip="声音（M）">🔊</button>
-    <button id="fs" class="ic" data-tip="全屏（F）">⛶</button>
+    <button id="fs" class="ic" data-tip="全屏（F）"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="home" class="ic" data-tip="菜单 / 返回（Esc）">☰</button>
   </div>
 
@@ -1412,7 +1413,7 @@
       if (pr && pr.then) pr.then(lock).catch(() => {}); else lock();
     } catch (e) {}
   }
-  const fsSync = () => { $("fs").classList.toggle("on", !!fsEl()); $("fs").textContent = fsEl() ? "🗗" : "⛶"; setTimeout(fitMobile, 60); setTimeout(fitMobile, 400); };
+  const fsSync = () => { $("fs").classList.toggle("on", !!fsEl()); $("fs").innerHTML = fsEl() ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; setTimeout(fitMobile, 60); setTimeout(fitMobile, 400); };
   document.addEventListener("fullscreenchange", fsSync); document.addEventListener("webkitfullscreenchange", fsSync);
   $("fs").onclick = toggleFs; $("fsTipX").onclick = () => $("fsTip").classList.remove("on");
   if (standalone) $("fs").style.display = "none";
