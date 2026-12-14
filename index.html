@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>霜原守卫战</title>
 <style>
   :root { --bg: #0d141e; --panel: #17212e; --line: #2b3a4d; --text: #e6eef7; --muted: #8fa3b8; --accent: #5cc8ff; --gold: #ffd166; --bad: #ff6b6b; --ok: #6ee7a0; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b2c40, var(--bg)); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; user-select: none; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1b2c40, var(--bg)); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   main { max-width: 1000px; margin: 0 auto; padding: 12px 16px 20px; }
   .hidden { display: none !important; }
   .spacer { flex: 1; }
@@ -42,7 +42,7 @@
   .wrap::after { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; }
   .wrap.hit::after { animation: hit 0.55s; }
   canvas#cv { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: manipulation; cursor: pointer; }
-  .wrap.aiming canvas#cv { cursor: crosshair; }
+  .wrap.aiming canvas#cv { cursor: crosshair; touch-action: none; }
   .pop { position: absolute; z-index: 5; display: flex; gap: 6px; align-items: center; padding: 6px; background: rgba(13, 20, 30, 0.94); border: 1px solid var(--accent); border-radius: 22px; transform: translate(-50%, calc(-100% - 30px)); animation: popIn 0.16s both; white-space: nowrap; }
   .pop.below { transform: translate(-50%, 30px); }
   .pstat { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
@@ -127,8 +127,13 @@
   .autoall.on { color: var(--ok); border-color: var(--ok); } .autoall.on i { background: #1d4a30; } .autoall.on i::after { transform: translateX(14px); background: var(--ok); }
 
   /* 提示气泡 */
-  [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: max-content; max-width: 230px; padding: 6px 9px; border-radius: 8px; background: #0b121b; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 400; line-height: 1.5; letter-spacing: 0; text-align: left; white-space: normal; z-index: 30; pointer-events: none; animation: fade 0.15s both; }
-  .hud [data-tip]:hover::after { bottom: auto; top: calc(100% + 10px); }
+  [data-tip]:hover::after, [data-tip].tip::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: max-content; max-width: 230px; padding: 6px 9px; border-radius: 8px; background: #0b121b; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 400; line-height: 1.5; letter-spacing: 0; text-align: left; white-space: normal; z-index: 30; pointer-events: none; animation: fade 0.15s both; }
+  .hud [data-tip]:hover::after, .hud [data-tip].tip::after { bottom: auto; top: calc(100% + 10px); }
+  @media (hover: none) { [data-tip]:hover:not(.tip)::after { display: none; } .keys { display: none; } }
+  .rotate { display: none; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 20px; background: #0b121b; border: 1px solid var(--accent); font-size: 13px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6); }
+  .rotate button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: #223044; padding: 0; font-size: 12px; }
+  @media (orientation: portrait) and (max-width: 600px) { .rotate:not(.off) { display: flex; } }
+  @media (pointer: coarse) { .pbtn { height: 38px; padding: 0 14px; font-size: 14px; } .pop { gap: 8px; } }
 
   /* 动画 */
   .pop-a { animation: pop 0.3s; } .dip { animation: dip 0.3s; } .shake { animation: shake 0.35s; }
@@ -144,6 +149,40 @@
   @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } }
   @keyframes popIn { from { opacity: 0; scale: 0.7; } }
   @keyframes starIn { 0% { transform: scale(0) rotate(-90deg); opacity: 0; } 70% { transform: scale(1.3); } }
+
+  /* 手机横屏：左边状态和按钮，中间战场，右边塔和技能 */
+  @media (orientation: landscape) and (max-height: 540px) {
+    body { overflow: hidden; }
+    main { max-width: none; height: 100vh; height: 100dvh; padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left)); display: grid; grid-template-columns: 92px 1fr 150px; gap: 6px; align-items: center; }
+    .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: center; }
+    .hud > .stat, .hud > .preview, .hud > #next { grid-column: 1 / -1; }
+    .hud .spacer { display: none; }
+    .stat { height: 30px; padding: 0 8px; font-size: 14px; gap: 4px; } .stat svg { width: 16px; height: 16px; }
+    .wbar { display: none; }
+    .herobox { padding: 0 8px 0 2px; } .herobox canvas { width: 26px; height: 26px; } .xpbar { width: 24px; }
+    .preview { height: auto; min-height: 26px; flex-wrap: wrap; justify-content: center; padding: 0; } .preview canvas { width: 24px; height: 24px; }
+    .hud .ic { width: 100%; height: 34px; border-radius: 17px; }
+    .wrap { margin: 0; justify-self: center; aspect-ratio: 960 / 520; height: min(calc(100vh - 8px), calc((100vw - 280px) * 0.5417)); height: min(calc(100dvh - 8px), calc((100vw - 280px) * 0.5417)); }
+    canvas#cv { height: 100%; }
+    .dock { margin: 0; padding: 6px; flex-direction: column; flex-wrap: nowrap; gap: 6px; border-radius: 12px; }
+    .sep { width: 100%; height: 1px; }
+    #towers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tw { width: 64px; height: 62px; } .tw canvas { width: 40px; height: 40px; }
+    #skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 4px; justify-items: center; align-items: center; width: 100%; }
+    .sk { width: 42px; height: 42px; } .sk .cdn { font-size: 14px; } .sk .lock { font-size: 10px; }
+    .sk .auto { width: 18px; height: 18px; right: -5px; bottom: -4px; font-size: 9px; }
+    #autoAll { grid-column: 1 / 3; order: 2; height: 32px; padding: 0 8px 0 6px; gap: 6px; } #move { order: 2; width: 38px; height: 38px; font-size: 18px; }
+    .keys { display: none; }
+    #end, #menu, #relic { position: fixed; border-radius: 0; z-index: 10; }
+    .overlay { gap: 6px; padding: 8px; } .overlay h2 { font-size: 20px; letter-spacing: 3px; }
+    .diff button { height: 28px; }
+    .heroes { grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; margin-top: 2px; }
+    .hero { padding: 8px 6px; gap: 5px; } .hero > canvas { width: 62px; height: 62px; } .hero b { font-size: 12px; } .bars { display: none; } .icons { gap: 4px; } .icons canvas { width: 24px; height: 24px; }
+    .relic { width: 140px; padding: 10px 8px; gap: 5px; } .relic .sym { font-size: 28px; }
+    .stars { font-size: 36px; } .mbtn { height: 38px; } .menu-btns { gap: 7px; }
+    .dock [data-tip]:hover::after, .dock [data-tip].tip::after { left: auto; right: calc(100% + 8px); bottom: auto; top: 50%; transform: translateY(-50%); }
+    .hud [data-tip]:hover::after, .hud [data-tip].tip::after { left: calc(100% + 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
+  }
 </style>
 </head>
 <body>
@@ -192,6 +231,7 @@
     <div class="sep"></div>
     <div class="group" id="skills"><button id="autoAll" class="autoall" data-tip="自动施法总开关（A）"><i></i>自动</button><button id="move" class="mv" data-tip="移动英雄（或右键地图）">✥</button></div>
   </div>
+  <div class="rotate" id="rotate">横屏玩更合适<button id="rotateX">✕</button></div>
   <div class="keys">1–4 建塔　Q W E 技能　A 自动施法　空格 下一波　右键 移动　Esc 菜单</div>
 </main>
 <script>
@@ -1214,17 +1254,49 @@
   function moveHero(p) { if (g.hero) { g.hero.tx = Math.max(14, Math.min(W - 14, p.x)); g.hero.ty = Math.max(24, Math.min(H - 18, p.y)); addFx({ kind: "ring", x: g.hero.tx, y: g.hero.ty + 12, r: 16, t: 0.3, col: "#5cc8ff" }); sfx("click"); } }
 
   document.addEventListener("pointerdown", audioInit, true);
+  document.addEventListener("touchend", audioInit, true);
+  document.addEventListener("click", audioInit, true);
   document.addEventListener("keydown", audioInit, true);
-  cv.addEventListener("mousemove", (ev) => { g.mouse = pos(ev); });
+  // 鼠标和触屏：拖动时预览位置，触屏在建造或瞄准时松手才生效
+  const isTouch = (ev) => ev.pointerType === "touch" || ev.pointerType === "pen";
+  let touchDrag = null, lastTouch = 0, skipClick = 0;
+  cv.addEventListener("pointermove", (ev) => { g.mouse = pos(ev); });
+  cv.addEventListener("pointerdown", (ev) => {
+    if (!isTouch(ev)) return;
+    lastTouch = performance.now(); g.mouse = pos(ev);
+    if (g.hero && !g.over && (g.build || g.aim >= 0)) { touchDrag = ev.pointerId; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); }
+  });
+  cv.addEventListener("pointerup", (ev) => {
+    if (!isTouch(ev)) return;
+    lastTouch = performance.now();
+    if (touchDrag !== ev.pointerId) return;
+    touchDrag = null; skipClick = performance.now();
+    const p = pos(ev);
+    if (p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H) act(p, true);
+  });
+  cv.addEventListener("pointercancel", () => { touchDrag = null; });
+  // 触屏长按图标显示说明
+  let tipTimer = 0, tipNode = null, tipBlock = false;
+  document.addEventListener("pointerdown", (ev) => {
+    tipBlock = false;
+    if (!isTouch(ev) || !ev.target.closest) return;
+    const n = ev.target.closest("[data-tip]");
+    clearTimeout(tipTimer);
+    if (n) tipTimer = setTimeout(() => { tipNode = n; tipBlock = true; n.classList.add("tip"); }, 450);
+  }, true);
+  const endTip = () => { clearTimeout(tipTimer); if (tipNode) { const n = tipNode; tipNode = null; setTimeout(() => n.classList.remove("tip"), 1800); } };
+  document.addEventListener("pointerup", endTip, true);
+  document.addEventListener("pointercancel", endTip, true);
+  document.addEventListener("click", (ev) => { if (tipBlock) { tipBlock = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  $("rotateX").onclick = () => $("rotate").classList.add("off");
   cv.addEventListener("contextmenu", (ev) => {
     ev.preventDefault();
     if (g.over || !g.hero) return;
     if (g.build || g.aim >= 0) { g.build = null; g.aim = -1; renderPop(); return; }
     moveHero(pos(ev));
   });
-  cv.addEventListener("click", (ev) => {
-    if (g.over || !g.hero) return;
-    const p = pos(ev);
+  function act(p, touch) {
+    if (g.over || !g.hero || g.choosing) return;
     g.mouse = p;
     if (g.aim >= 0) { castSkill(g.aim, p.x, p.y); return; }
     if (g.moveMode) { moveHero(p); g.moveMode = false; return; }
@@ -1238,10 +1310,16 @@
       if (g.gold < d.cost) g.build = null;
       return;
     }
-    if (Math.hypot(p.x - g.hero.x, p.y - g.hero.y) < 22) { g.moveMode = true; g.sel = null; sfx("click"); renderPop(); return; }
+    if (!touch && Math.hypot(p.x - g.hero.x, p.y - g.hero.y) < 22) { g.moveMode = true; g.sel = null; sfx("click"); renderPop(); return; }
+    const had = !!g.sel;
     g.sel = g.towers.find((t) => t.c === c && t.r === r) || null;
     if (g.sel) sfx("click");
+    else if (touch && !had) moveHero(p); // 触屏：点空地让英雄走过去
     renderPop();
+  }
+  cv.addEventListener("click", (ev) => {
+    if (performance.now() - skipClick < 350) return;
+    act(pos(ev), performance.now() - lastTouch < 800);
   });
   function togglePause() { if (g.choosing) return; $("menu").classList.add("hidden"); g.paused = !g.paused; $("pause").textContent = g.paused ? "▶" : "❚❚"; sfx("click"); }
   function toggleMute() { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; if (master) master.gain.value = muted ? 0 : 0.55; try { localStorage.setItem("frost-td.mute", muted ? "1" : "0"); } catch (e) {} }
