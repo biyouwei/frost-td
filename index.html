@@ -240,10 +240,33 @@
   let AC = null, master = null, nbuf = null, muted = false;
   try { muted = localStorage.getItem("frost-td.mute") === "1"; } catch (e) {}
   const sfxLast = {};
+  // iPhone：静音拨片打开时网页声音默认不响，这里把声音设成“播放”类型
+  let silentEl = null, sessionSet = false;
+  function unlockMobile() {
+    try { if (!sessionSet && navigator.audioSession) { navigator.audioSession.type = "playback"; sessionSet = true; } } catch (e) {}
+    if (sessionSet || silentEl === false) return;
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!ios) { silentEl = false; return; }
+    try {
+      if (!silentEl) {
+        const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, t) => { for (let k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); };
+        w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+        for (let k = 0; k < n; k++) v.setUint8(44 + k, 128);
+        silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" })));
+        silentEl.loop = true; silentEl.preload = "auto"; silentEl.setAttribute("playsinline", "");
+      }
+      if (silentEl.paused) { const pr = silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && silentEl) silentEl.pause(); });
   function audioInit() {
-    if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+    unlockMobile();
+    if (AC) { if (AC.state !== "running") { try { const pr = AC.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } return; }
     try {
       AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state !== "running") { const pr = AC.resume(); if (pr && pr.catch) pr.catch(() => {}); }
+      const ub = AC.createBufferSource(); ub.buffer = AC.createBuffer(1, 1, 22050); ub.connect(AC.destination); ub.start(0);
       master = AC.createGain(); master.gain.value = muted ? 0 : 0.55;
       const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
       nbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
@@ -1255,6 +1278,7 @@
 
   document.addEventListener("pointerdown", audioInit, true);
   document.addEventListener("touchend", audioInit, true);
+  document.addEventListener("pointerup", audioInit, true);
   document.addEventListener("click", audioInit, true);
   document.addEventListener("keydown", audioInit, true);
   // 鼠标和触屏：拖动时预览位置，触屏在建造或瞄准时松手才生效
@@ -1461,7 +1485,7 @@
     requestAnimationFrame(frame);
   }
   newGame();
-  window.__td = { get g() { return g; }, update, startWave, TOWERS, SK, SFX, canBuild, castSkill, draw, syncUi, audioInit, autoCast, pickRelic, restart, openMenu, closeMenu, newGame, DIFFS };
+  window.__td = { get g() { return g; }, update, startWave, TOWERS, SK, SFX, get audio() { return { state: AC && AC.state, muted, sessionSet, silentEl: silentEl === false ? "not-ios" : !!silentEl }; }, canBuild, castSkill, draw, syncUi, audioInit, autoCast, pickRelic, restart, openMenu, closeMenu, newGame, DIFFS };
   requestAnimationFrame(frame);
 })();
 </script>
